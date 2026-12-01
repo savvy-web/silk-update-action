@@ -1,5 +1,13 @@
 # silk-update-action
 
+## 4.16.5
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @savvy-web/silk-effects | dependency | updated | ^14.0.3 | ^14.1.0 |
+
 ## 4.16.4
 
 ### Dependencies
