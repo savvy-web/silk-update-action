@@ -8,7 +8,7 @@ tags:
 resource: ../../lib/scripts/schemastore.config.ts
 generated:
   by: okfit/claude-code
-  at: 2026-11-06T01:10:41Z
+  at: 2026-12-01T08:22:25Z
 sources:
   - id: schemastore-config
     resource: ../../lib/scripts/schemastore.config.ts
@@ -20,7 +20,7 @@ sources:
     resource: ../../turbo.json
 x-okfit-integrity:
   generated:
-    body: 1aeafb14eeb52d90
+    body: 939ca111e1ac1b55
 ---
 
 # Rebuild the result output's JSON Schema after editing RunResultDocument
@@ -44,8 +44,12 @@ longer exists (it became `catalogDir`).[^schemastore-config]
 
 The label (`SCHEMA_VERSION`, currently `5.0`) is the action's **next major**,
 not its current version. Nothing is published to SchemaStore, so the label
-iterates in place: the entry is `published: false`, and a contract change
-regenerates the file rather than demanding a bump.[^schemastore-config]
+iterates in place: the entry declares `drift: "open"`, and a contract change
+regenerates the file rather than demanding a bump. `@effected/schemastore`
+0.35.0 removed the old `published` flag; with no `drift` stated, the default
+`"semantic"` rules refuse a contract change to this unversioned label and
+`pnpm schema:check` exits `1`. Delete `drift: "open"` once the URL is hosted
+on SchemaStore.[^schemastore-config]
 
 **Trigger:** `RunResultDocument`, or any schema it composes, changes shape
 in `src/schema/domain.ts`.
@@ -61,7 +65,7 @@ in `src/schema/domain.ts`.
    after a real change, `0 written, 1 unchanged` when nothing moved. A
    `gate failed` count means a lint or ajv finding; the command prints it.
 4. Run `pnpm lint:fix` so the committed artifact is Biome-formatted (the
-   CLI's `semantic` drift policy accepts that), then `pnpm schema:check` and
+   CLI compares content, not formatting), then `pnpm schema:check` and
    expect `0 written, 1 unchanged, 0 drift`.
 5. If a new `$defs` key appears named like `Union_` or `Struct_`, a schema
    shared by more than one field is missing an explicit `identifier`

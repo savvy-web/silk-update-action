@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-01
+
+* Updated Bump the @effected kit
+* Updated Rebuild the result output's JSON Schema after editing RunResultDocument
+
 ## 2026-11-25
 
 * Updated A caret on a 0.x dependency pins the minor, and pnpm never revisits a satisfied range
