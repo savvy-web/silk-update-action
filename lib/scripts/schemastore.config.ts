@@ -41,9 +41,11 @@ export default defineSchemastore({
 		[OutputSchemaIdentity.name]: {
 			schema: RunResultDocument,
 			hosted: OutputSchemaIdentity,
-			// `published: false` (the default) lets a contract change at this label
-			// regenerate the file in place instead of demanding a bump.
-			published: false,
+			// `drift: "open"` lets a contract change at this unsubmitted label
+			// regenerate the file in place instead of demanding a bump. Delete it
+			// once the URL is hosted, so the default `"semantic"` rules hold
+			// contract changes to a version bump.
+			drift: "open",
 		},
 	},
 });

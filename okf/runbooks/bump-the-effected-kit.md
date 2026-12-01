@@ -9,7 +9,7 @@ tags:
 resource: ../../pnpm-workspace.yaml
 generated:
   by: okfit/claude-code
-  at: 2026-11-10T18:07:49Z
+  at: 2026-12-01T08:22:25Z
 sources:
   - id: pnpm-workspace
     resource: ../../pnpm-workspace.yaml
@@ -19,7 +19,7 @@ sources:
     resource: ../../.repos/config.json
 x-okfit-integrity:
   generated:
-    body: a6e9a1d5bd0c4dc3
+    body: 328f782d10b24aad
 ---
 
 # Bump the @effected kit
@@ -83,6 +83,12 @@ move onto it.
    missing `Layer.provide`, a genuine duplicate whose shape has drifted, or
    a stale transitive inside one copy — and the compiler error names only
    the missing type, never which of the three produced it.
+   If instead every test file reports `TS2307: Cannot find module 'vitest'`,
+   a config dependency stopped hoisting it to the root `node_modules`, not
+   a kit API change. `@savvy-web/pnpm-plugin-silk` 0.57.0 dropped `vitest`,
+   `@vitest/coverage-v8` and `@vitest/coverage-istanbul` from its
+   `publicHoistPattern`, so `vitest` and `@vitest/coverage-v8` are now
+   root `devDependencies` in their own right.[^package-json]
 6. `pnpm test`.
 7. `pnpm build:prod` (`effected action build`, which bundles with rolldown
    and validates the action as part of the build).
