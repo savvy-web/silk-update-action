@@ -1,5 +1,21 @@
 # silk-update-action
 
+## 4.16.8
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @savvy-web/silk-effects | dependency | updated | ^14.2.1 | ^15.0.0 |
+
+[#664][#664]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#664]: https://github.com/savvy-web/silk-update-action/pull/664
+
 ## 4.16.7
 
 ### Dependencies
