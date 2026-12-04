@@ -139,7 +139,7 @@ export const readInputs = Effect.gen(function* () {
 	const rawCheckPeers = yield* ActionInput.string("check-peers").pipe(Config.withDefault(""));
 	const checkPeers = rawCheckPeers === "" ? (autoMerge === "" ? "false" : "no-auto-merge") : rawCheckPeers;
 	if (!(CHECK_PEERS_MODES as ReadonlyArray<string>).includes(checkPeers)) {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "check-peers",
 				reason: 'Expected "false", "warn" or "no-auto-merge"',
@@ -160,7 +160,7 @@ export const readInputs = Effect.gen(function* () {
 	const timeout = yield* ActionInput.integer("timeout").pipe(Config.withDefault(480));
 	const retryUnmatched = yield* ActionInput.integer("retry-unmatched").pipe(Config.withDefault(1));
 	if (retryUnmatched < 0) {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "retry-unmatched",
 				reason: "Expected a non-negative number of retries",
@@ -176,7 +176,7 @@ export const readInputs = Effect.gen(function* () {
 	// inside the run, so `timeout` is the only ceiling that can be checked.
 	const retryWait = unmatchedWaitSeconds(retryUnmatched);
 	if (retryWait >= timeout) {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "retry-unmatched",
 				reason:
@@ -194,7 +194,7 @@ export const readInputs = Effect.gen(function* () {
 	// bundled snapshot when the workflow asked for live data is the same class of
 	// quiet wrong answer as an input that never arrived.
 	if (runtimeData !== "offline" && runtimeData !== "live") {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "runtime-data",
 				reason: 'Expected "offline" or "live"',
@@ -217,7 +217,7 @@ export const readInputs = Effect.gen(function* () {
 			// stray `||` would silently widen this range to every release. Refuse
 			// it here, where it is a typo, before the parse can accept it.
 			if (value.split("||").some((part) => part.trim() === "")) {
-				yield* Effect.fail(
+				return yield* Effect.fail(
 					new InvalidInputError({
 						field: inputName,
 						reason: "Invalid semver range: a || alternative is empty",
@@ -250,7 +250,7 @@ export const readInputs = Effect.gen(function* () {
 		upgradePackageManager === "false" &&
 		!anyRuntime
 	) {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "config-dependencies",
 				reason: "At least one update type must be active",
@@ -280,7 +280,7 @@ export const readInputs = Effect.gen(function* () {
 	] as const) {
 		const globbed = entries.filter((pkg) => /[*?[\]]/.test(pkg));
 		if (globbed.length > 0) {
-			yield* Effect.fail(
+			return yield* Effect.fail(
 				new InvalidInputError({
 					field,
 					reason:
@@ -295,7 +295,7 @@ export const readInputs = Effect.gen(function* () {
 	// Validate peer-lock and peer-minor don't overlap
 	const peerOverlap = peerLock.filter((p) => peerMinor.includes(p));
 	if (peerOverlap.length > 0) {
-		yield* Effect.fail(
+		return yield* Effect.fail(
 			new InvalidInputError({
 				field: "peer-lock",
 				reason: `Packages appear in both peer-lock and peer-minor: ${peerOverlap.join(", ")}`,
