@@ -6,8 +6,8 @@
  * these suites express their fixtures as a map keyed by the full command line,
  * so the join happens here rather than being copied into every consumer.
  *
- * Lives in `__test__/utils/` because `AgentPlugin.discover()` reserves that
- * directory for helper modules and excludes it from the test include.
+ * Lives in `__test__/utils/` because the project in `vitest.config.ts` reserves
+ * that directory for helper modules and excludes it from the test include.
  *
  * @module utils/spawner
  */

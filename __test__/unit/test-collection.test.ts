@@ -13,8 +13,8 @@ import { describe, expect, it } from "vitest";
  * used to get that backwards.** It claimed to mirror `TEST_HELPER_DIRS` in
  * `@vitest-agent/sdk`'s `utils/test-location.js`, rule
  * `segments.slice(1, -1).some(...)` — but `@vitest-agent/sdk` is not installed
- * (only `cli`, `mcp` and `plugin` are), and the installed plugin excludes only
- * the **direct child of `__test__`**. Measured by planting a `probe.test.ts`
+ * (only `cli`, `mcp` and `plugin` are), and the runner excludes only the
+ * **direct child of `__test__`** (now spelled out in `vitest.config.ts`). Measured by planting a `probe.test.ts`
  * and listing with `pnpm exec vitest list --filesOnly`: probes under
  * `__test__/unit/steps/fixtures/` and `__test__/unit/utils/` are collected,
  * one under `__test__/fixtures/` is not.

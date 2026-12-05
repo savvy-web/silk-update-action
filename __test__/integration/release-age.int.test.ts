@@ -4,6 +4,8 @@
  * `replayHookReleaseAge` runs a real `node` subprocess via the real platform
  * spawner against temp-dir fixtures, so the pnpmfile replay path is exercised
  * for real rather than mocked.
+ *
+ * @module-tag int
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

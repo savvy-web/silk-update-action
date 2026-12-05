@@ -8,7 +8,7 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-05T00:21:58Z
 sources:
   - id: test-collection-test
     resource: ../../__test__/unit/test-collection.test.ts
@@ -20,7 +20,7 @@ sources:
     resource: ../../vitest.config.ts
 x-okfit-integrity:
   generated:
-    body: f4bd3d7702d6faf5
+    body: ff6d0705cbc81dca
 ---
 
 # Mirror src/ under __test__/unit/ and keep helpers out of reserved directories
@@ -80,9 +80,9 @@ tests to 478 while the run kept reporting a pass.
 - Cross-check with `pnpm exec vitest list --filesOnly` against
   `find __test__ -name '*.test.ts'` — a mismatch means a suite the runner
   is not collecting, which the guard above should also have caught.
-- Confirm `vitest.config.ts` still loads `@vitest-agent/plugin` via
-  `AgentPlugin.discover()` for `projects`/`tags`, and that the plugin's own
-  exclusion behavior (direct-child-only) is not being relied on in place
+- Confirm `vitest.config.ts` still declares its project's `include` and
+  `exclude` and registers `AgentPlugin.TAGS`, and that the config's own
+  direct-child exclusion is not being relied on in place
   of this repo's stricter guard.[^vitest-config]
 
 See [tests are not co-located](../decisions/tests-not-colocated.md) for the

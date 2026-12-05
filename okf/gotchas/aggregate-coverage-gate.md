@@ -9,7 +9,7 @@ tags:
 resource: ../../vitest.config.ts
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-05T00:21:58Z
 sources:
   - id: vitest-config
     resource: ../../vitest.config.ts
@@ -19,7 +19,7 @@ sources:
     resource: ../../__test__/unit/layers/app.test.ts
 x-okfit-integrity:
   generated:
-    body: 5e26bbecadfda594
+    body: 1494f5ebac60b1da
 ---
 
 # A green coverage run is not evidence a module is exercised
@@ -27,10 +27,11 @@ x-okfit-integrity:
 ## What you see
 
 `pnpm test:coverage` passes and every threshold reports green.
-`vitest.config.ts` wires its coverage config from
-`AgentPlugin.COVERAGE_LEVELS.strict` — `coverageTargets` passed into the
-plugin and `.thresholds` passed onto `test.coverage`, with
-`exclude: []`.[^vitest-config]
+`vitest.config.ts` writes its coverage numbers as literals (the values
+of the former `AgentPlugin.COVERAGE_LEVELS.strict`): `coverageTargets`
+(90/90/90/85) passed into the plugin, which never fails a run, and
+`thresholds` (80/80/80/75) on `test.coverage`, which is the hard gate,
+with `exclude: []`.[^vitest-config]
 
 ## What you will wrongly conclude
 

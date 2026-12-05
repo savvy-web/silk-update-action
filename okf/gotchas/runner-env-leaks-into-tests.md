@@ -10,7 +10,7 @@ tags:
 resource: ../../vitest.setup.ts
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-05T00:21:58Z
 sources:
   - id: vitest-setup
     resource: ../../vitest.setup.ts
@@ -18,7 +18,7 @@ sources:
     resource: ../../vitest.config.ts
 x-okfit-integrity:
   generated:
-    body: 72866b1833aafa4d
+    body: 9f002dd163a0792f
 ---
 
 # A fixture that forgets to seed its own state decodes the host workflow's persisted data and passes
@@ -73,9 +73,8 @@ outside every stripped prefix, so it is not caught by this net.
 
 ## How to check
 
-- Confirm `vitest.setup.ts` is wired as `setupFiles` (via
-  `AgentPlugin.discover()`, which points each project's `setupFiles` at
-  it), not `globalSetup` — the distinction is what makes the strip
+- Confirm `vitest.setup.ts` is wired as `setupFiles` (the
+  project in `vitest.config.ts` lists it in `setupFiles`), not `globalSetup` — the distinction is what makes the strip
   visible to the worker process that imports `src/`.[^vitest-config]
 - The denylist is only as complete as the last time it was checked
   against what `@effected/github-actions` actually reads from

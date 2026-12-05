@@ -7,6 +7,8 @@
  * (`NpmRegistry`) and the lockfile (`LockfileReader`) are stubbed.
  *
  * @module services/catalog-config-deps.test
+ *
+ * @module-tag int
  */
 
 import { createHash } from "node:crypto";

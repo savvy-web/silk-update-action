@@ -24,6 +24,8 @@
  * DepsRegen reads git history (`PointInTimeWorkspace.at`) and the working tree,
  * so each scenario commits a base state on `main`, mutates the worktree, then
  * regenerates against `base = "main"`.
+ *
+ * @module-tag int
  */
 
 import { execFileSync } from "node:child_process";

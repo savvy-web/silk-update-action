@@ -7,6 +7,8 @@
  * package-manager agnostic: a bun repo has no pnpm-lock.yaml at all, so the
  * previous @pnpm/lockfile.fs-based reader captured nothing and reported an empty
  * diff.
+ *
+ * @module-tag int
  */
 
 import { copyFileSync } from "node:fs";

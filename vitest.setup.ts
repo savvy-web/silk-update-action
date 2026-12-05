@@ -2,7 +2,7 @@
  * Per-worker test setup: strip the runner's own environment from the test
  * process.
  *
- * Registered as `setupFiles` (by `AgentPlugin.discover()`, which points the
+ * Registered as `setupFiles` (by the project in `vitest.config.ts`, which points the
  * project at this file), NOT as `globalSetup` — the distinction is
  * load-bearing. `globalSetup` runs in a separate process from the test
  * workers, so anything it deleted from `process.env` would be invisible to the

@@ -2,7 +2,7 @@
  * Self-tests for the shared doubles in `__test__/utils/`.
  *
  * They live in a discovered suite rather than beside the helpers because
- * `AgentPlugin.discover()` EXCLUDES `__test__/utils/**` — that directory is
+ * the project in `vitest.config.ts` EXCLUDES `__test__/utils/**` — that directory is
  * reserved for helper modules, not suites. A `describe` left inside a helper is
  * silently never collected, which shrinks the suite while every local count
  * still looks plausible. Keeping these here makes the doubles' own behavior a

@@ -14,6 +14,8 @@
  * changes, and the API commit — which writes content at mode 100644 — produces
  * an empty tree. The result is an empty commit and a spurious PR, with nothing
  * in the logs to distinguish it from a real change.
+ *
+ * @module-tag int
  */
 
 import { execFileSync } from "node:child_process";

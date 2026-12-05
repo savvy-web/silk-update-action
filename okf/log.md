@@ -1,5 +1,13 @@
 # Log
 
+## 2026-12-05
+
+* Updated A fixture that forgets to seed its own state decodes the host workflow's persisted data and passes
+* Updated A green coverage run is not evidence a module is exercised
+* Updated An excluded test file is silently never collected — the suite shrinks and stays green
+* Updated Keep every unit suite under __test__/unit, mirroring src, never co-located
+* Updated Mirror src/ under __test__/unit/ and keep helpers out of reserved directories
+
 ## 2026-12-01
 
 * Updated Bump the @effected kit

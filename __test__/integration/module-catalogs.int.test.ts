@@ -2,6 +2,8 @@
  * Tests for module-catalogs.
  *
  * @module services/module-catalogs.test
+ *
+ * @module-tag int
  */
 
 import { createHash } from "node:crypto";

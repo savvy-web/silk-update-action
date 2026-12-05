@@ -9,7 +9,7 @@ tags:
 resource: ../../__test__/unit/test-collection.test.ts
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-05T00:21:58Z
 sources:
   - id: test-collection-test
     resource: ../../__test__/unit/test-collection.test.ts
@@ -17,7 +17,7 @@ sources:
     resource: ../../vitest.config.ts
 x-okfit-integrity:
   generated:
-    body: c4cde9b5cc307357
+    body: 5eae7ea23b9d1aec
 ---
 
 # An excluded test file is silently never collected — the suite shrinks and stays green
@@ -35,8 +35,8 @@ That a green run with a plausible-looking test count means every
 
 ## What is actually true
 
-The installed `@vitest-agent/plugin` (via `AgentPlugin.discover()`,
-`vitest.config.ts`) reserves the directory names `fixtures`, `snapshots`
+The single project in `vitest.config.ts` (its `exclude`, carried over
+from the former `AgentPlugin.discover()`) reserves the directory names `fixtures`, `snapshots`
 and `utils` for non-test helpers, and excludes a `*.test.ts` matching one
 of those names from collection entirely — silently, with no diagnostic.
 A test placed there does not fail; it simply never runs, so the suite's

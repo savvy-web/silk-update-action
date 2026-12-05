@@ -7,7 +7,7 @@ tags:
   - testing
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-05T00:21:58Z
 sources:
   - id: test-collection-test
     resource: ../../__test__/unit/test-collection.test.ts
@@ -17,7 +17,7 @@ sources:
     resource: ../../vitest.config.ts
 x-okfit-integrity:
   generated:
-    body: d81a3b436b340a3c
+    body: 16e6327c2c99b562
 ---
 
 # Keep every unit suite under __test__/unit, mirroring src, never co-located
@@ -28,8 +28,8 @@ Every unit suite lives under `__test__/unit/`, mirroring the `src/`
 directory it exercises; there are no `.test.ts` files beside their
 sources. `__test__/utils/`, `__test__/unit/**/fixtures/` and
 `__test__/unit/**/snapshots/` are reserved for helper modules, never for
-suites. `vitest.config.ts` loads `@vitest-agent/plugin`, whose
-`AgentPlugin.discover()` supplies the collected `projects` and excludes
+suites. `vitest.config.ts` declares one project, whose `exclude` (carried over
+from the former `AgentPlugin.discover()`) drops
 files under those reserved directory names as a __direct child of
 `__test__`__.[^vitest-config]
 

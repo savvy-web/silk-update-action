@@ -3,6 +3,8 @@
  *
  * Verifies the upstream service correctly returns the root and all workspace
  * leaf packages for both single-leaf and multi-leaf fixtures.
+ *
+ * @module-tag int
  */
 
 import { NodeServices } from "@effect/platform-node";
