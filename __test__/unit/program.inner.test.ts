@@ -57,7 +57,7 @@ import {
 } from "@effected/workspaces";
 import { Cause, DateTime, Effect, Exit, Layer, Logger, Option, Redacted, References, Schema } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InvalidInputError } from "../../src/errors/errors.js";
+import { CustomCommandsFailedError, InvalidInputError } from "../../src/errors/errors.js";
 import type { makeAppLayer } from "../../src/layers/app.js";
 import { innerProgram } from "../../src/program.js";
 import type { DependencyUpdateResult } from "../../src/schema/domain.js";
@@ -1226,6 +1226,10 @@ describe("innerProgram — custom commands", () => {
 		// which is what names the failing command in the GitHub UI, and what a
 		// mutation dropping the call would silently lose.
 		expect(Exit.isFailure(exit)).toBe(true);
+		const failure = Exit.isFailure(exit) ? Option.getOrNull(Cause.findErrorOption(exit.cause)) : null;
+		expect(failure).toBeInstanceOf(CustomCommandsFailedError);
+		expect((failure as CustomCommandsFailedError).commands).toEqual(["pnpm lint"]);
+		expect((failure as CustomCommandsFailedError).message).toBe("Custom commands failed: pnpm lint");
 		expect(harness.checkRunState.runs[0]?.conclusion).toBe("failure");
 		expect(harness.checkRunState.runs[0]?.output?.title).toBe("Custom Commands Failed");
 		expect(harness.checkRunState.runs[0]?.output?.summary).toContain("pnpm lint");

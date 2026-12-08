@@ -128,6 +128,3 @@ export const customCommandsStep = (
 /** The `- \`cmd\`: error` block the check-run summary renders on failure. */
 export const formatCommandFailures = (result: RunCommandsResult): string =>
 	result.failed.map((f) => `- \`${f.command}\`: ${f.error}`).join("\n");
-
-/** The comma-joined command list used in both the log line and the failure message. */
-export const failedCommandNames = (result: RunCommandsResult): string => result.failed.map((f) => f.command).join(", ");

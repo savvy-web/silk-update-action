@@ -89,6 +89,35 @@ export class LockfileError extends Schema.TaggedError<LockfileError>()("Lockfile
 	}
 }
 
+/**
+ * The run exceeded the `timeout` input.
+ */
+export class ActionTimeoutError extends Schema.TaggedError<ActionTimeoutError>()("ActionTimeoutError", {
+	seconds: Schema.Number.annotate({
+		description: "The timeout, in seconds, the run exceeded",
+	}),
+}) {
+	get message() {
+		return `Action timed out after ${this.seconds} seconds`;
+	}
+}
+
+/**
+ * One or more `run` commands exited non-zero, so nothing was committed.
+ */
+export class CustomCommandsFailedError extends Schema.TaggedError<CustomCommandsFailedError>()(
+	"CustomCommandsFailedError",
+	{
+		commands: Schema.Array(Schema.String).annotate({
+			description: "The commands that failed, in run order",
+		}),
+	},
+) {
+	get message() {
+		return `Custom commands failed: ${this.commands.join(", ")}`;
+	}
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // Union Types
 // ══════════════════════════════════════════════════════════════════════════════
@@ -108,7 +137,13 @@ export class LockfileError extends Schema.TaggedError<LockfileError>()("Lockfile
  * Keep it that way: an error channel with no construction site is a claim the
  * type system will happily carry and no test can falsify.
  */
-export type ActionError = InvalidInputError | ChangesetError | FileSystemError | LockfileError;
+export type ActionError =
+	| InvalidInputError
+	| ChangesetError
+	| FileSystemError
+	| LockfileError
+	| ActionTimeoutError
+	| CustomCommandsFailedError;
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Error Utilities

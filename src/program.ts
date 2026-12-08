@@ -11,6 +11,7 @@
 import { CheckRun, CheckRunOutput } from "@effected/github";
 import { ActionEnvironment, ActionLogger, ActionOutputs } from "@effected/github-actions";
 import { Duration, Effect, Option, References } from "effect";
+import { ActionTimeoutError, CustomCommandsFailedError } from "./errors/errors.js";
 import { INSTALL_LABEL, resultLines, runContextLines } from "./format.js";
 import { makeAppLayer } from "./layers/app.js";
 import type {
@@ -35,7 +36,7 @@ import { changesetsStep } from "./steps/changesets.js";
 import { commitAndPrStep } from "./steps/commit-and-pr.js";
 import { configDependenciesStep } from "./steps/config-dependencies.js";
 import { configureStatusStep } from "./steps/configure-status.js";
-import { customCommandsStep, failedCommandNames, formatCommandFailures } from "./steps/custom-commands.js";
+import { customCommandsStep, formatCommandFailures } from "./steps/custom-commands.js";
 import { detectChangesStep } from "./steps/detect-changes.js";
 import { detectPackageManagerStep } from "./steps/detect-package-manager.js";
 import { formatWorkspaceStep } from "./steps/format-workspace.js";
@@ -148,7 +149,7 @@ export const program = Effect.gen(function* () {
 		.pipe(
 			Effect.timeoutOrElse({
 				duration: Duration.seconds(timeout),
-				orElse: () => Effect.fail(new Error(`Action timed out after ${timeout} seconds`)),
+				orElse: () => Effect.fail(new ActionTimeoutError({ seconds: timeout })),
 			}),
 		);
 });
@@ -480,7 +481,9 @@ export const innerProgram = (
 							}),
 						);
 
-						return yield* Effect.fail(new Error(`Custom commands failed: ${failedCommandNames(commandsResult)}`));
+						return yield* Effect.fail(
+							new CustomCommandsFailedError({ commands: commandsResult.failed.map((f) => f.command) }),
+						);
 					}
 
 					// ── lockfile snapshot (after) ───────────────────────────────────

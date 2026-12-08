@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-08
+
+* Updated Action error union
+
 ## 2026-12-05
 
 * Updated A fixture that forgets to seed its own state decodes the host workflow's persisted data and passes
