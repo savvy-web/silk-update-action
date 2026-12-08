@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { DEFAULT_REGISTRY, NpmRegistry, PackageTarball, RegistryReadError } from "@effected/npm";
-import { Effect, Layer, References } from "effect";
+import { Effect, Layer, Logger, References } from "effect";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fetchModuleCatalogs } from "../../src/services/module-catalogs.js";
@@ -283,6 +283,33 @@ describe("fetchModuleCatalogs", () => {
 		);
 
 		expect(await run(DEFAULT_TARBALL)).toMatchObject({ _tag: "Unavailable" });
+	});
+
+	it("names the underlying import failure in its warning, not the wrapper", async () => {
+		// The load failure is wrapped in a typed error before it reaches the
+		// warning. What the operator needs is Node's own message; a warning that
+		// printed the wrapper would read as a cause with no cause.
+		tarballPath = makeTarball(
+			work,
+			"1.0.0",
+			`import "this-package-does-not-exist-xyz-123"; export const catalogs = {};`,
+		);
+		const warnings: string[] = [];
+		const capture = Logger.make(({ logLevel, message }) => {
+			if (logLevel === "Warn") warnings.push(String(message));
+		});
+
+		await Effect.runPromise(
+			fetchModuleCatalogs("@fixture/plugin", "1.0.0").pipe(
+				Effect.provide(withTarball(Layer.mergeAll(registry(DEFAULT_TARBALL), httpStub, realRunner))),
+				Effect.provide(Layer.succeed(References.CurrentLoggers, new Set([capture]))),
+			),
+		);
+
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain("could not import the entry module of @fixture/plugin@1.0.0");
+		expect(warnings[0]).toContain("this-package-does-not-exist-xyz-123");
+		expect(warnings[0]).not.toContain("ExtractedPackageLoadError");
 	});
 });
 

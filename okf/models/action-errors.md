@@ -1,14 +1,14 @@
 ---
 type: DataModel
 title: Action error union
-description: The four typed errors this action raises, where each is constructed, and the test that pins the exported set to exactly those four.
+description: The six typed errors this action raises, where each is constructed, and the test that pins the exported set to exactly those six.
 resource: ../../src/errors/errors.ts
 status: draft
 tags:
   - architecture
 generated:
   by: okfit/claude-code
-  at: 2026-09-13T20:05:44Z
+  at: 2026-12-08T22:51:23Z
 sources:
   - id: errors-ts
     resource: ../../src/errors/errors.ts
@@ -16,14 +16,14 @@ sources:
     resource: ../../__test__/unit/errors/errors.test.ts
 x-okfit-integrity:
   generated:
-    body: 60e862747e2a208a
+    body: bf195ed034ba5fd7
 ---
 
 # Action error union
 
-## The four live classes
+## The six live classes
 
-`src/errors/errors.ts` declares `ActionError` as the union of exactly four
+`src/errors/errors.ts` declares `ActionError` as the union of exactly six
 `Schema.TaggedError` classes.[^errors-ts]
 
 | Class | Fields | Constructed in |
@@ -32,6 +32,8 @@ x-okfit-integrity:
 | `ChangesetError` | `reason`, `packages?` | `src/services/changesets.ts` (the `DepsRegen` adapter's error mapping) |
 | `FileSystemError` | `operation` (read\|write\|delete\|exists), `path`, `reason` | `src/services/peer-sync.ts`, `runtime-upgrade.ts`, `config-deps.ts`, `package-manager-upgrade.ts`, `workspace-yaml.ts`, `catalog-config-deps.ts`, `regular-deps.ts` — every manifest/YAML read-write path |
 | `LockfileError` | `operation` (read\|parse\|compare), `reason` | `src/services/lockfile.ts` |
+| `ActionTimeoutError` | `seconds` | `src/program.ts` (the `timeout` input's `Effect.timeoutOrElse`) |
+| `CustomCommandsFailedError` | `commands` (the failed `run` commands, in order) | `src/program.ts` (the custom-commands early exit) |
 
 Each carries a `message` getter that renders its fields into one sentence
 (e.g. `Invalid input for "field": reason`), and `getErrorMessage(error)` is
@@ -40,8 +42,9 @@ the single exported helper over the union.[^errors-ts]
 ## Every member is raised somewhere; nothing else is exported
 
 `__test__/unit/errors/errors.test.ts` asserts the exported error-class
-surface is exactly `["ChangesetError", "FileSystemError",
-"InvalidInputError", "LockfileError"]`, sorted.[^errors-test] That test
+surface is exactly `["ActionTimeoutError", "ChangesetError",
+"CustomCommandsFailedError", "FileSystemError", "InvalidInputError",
+"LockfileError"]`, sorted.[^errors-test] That test
 exists because four other classes — `GitHubApiError`, `GitError`,
 `PnpmError`, `DependencyUpdateFailures` — used to sit in this file with no
 construction site anywhere in `src/`; the only code that ever built one was
@@ -50,6 +53,11 @@ precisely because they were the sole callers. `isRetryableError`, which
 dispatched only on those three tags, went with them for the same
 reason.[^errors-ts] See
 [No export without a construction site](../conventions/no-export-without-construction-site.md).
+
+The last two replaced bare `new Error(...)` failures, which the kit's
+`globalErrorInEffectFailure` rule flags because untagged errors merge in
+the failure channel. Their `message` getters keep the text the run log
+showed before the change.[^errors-ts]
 
 ## What arrives from elsewhere
 

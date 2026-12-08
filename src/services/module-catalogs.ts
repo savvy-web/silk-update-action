@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 import type { PublishedVersion, TarballError } from "@effected/npm";
 import { NpmRegistry, PackageTarball } from "@effected/npm";
 import { resolveEntryPoint } from "@effected/package-json";
-import { Effect, Option, Result } from "effect";
+import { Effect, Option, Result, Schema } from "effect";
 import type { CatalogMap } from "../utils/catalogs.js";
 import { normalizeCatalogs } from "../utils/catalogs.js";
 
@@ -79,20 +79,35 @@ const unavailable = (reason: ModuleCatalogsUnavailableReason): ModuleCatalogs =>
  * bundling. Keep the specifier computed: a literal `import("pkg")` would be
  * bundled instead.
  */
-const importPackageEntry = (packageDir: string, entry: string): Effect.Effect<Record<string, unknown>, unknown> =>
+/**
+ * Reading or importing the extracted package failed. Module-private: the
+ * caller folds it into a `notImportable` warning, so only its `reason` (the
+ * stringified underlying failure) ever leaves this file.
+ */
+class ExtractedPackageLoadError extends Schema.TaggedError<ExtractedPackageLoadError>()("ExtractedPackageLoadError", {
+	reason: Schema.String,
+}) {}
+
+const loadFailure = (error: unknown): ExtractedPackageLoadError =>
+	new ExtractedPackageLoadError({ reason: String(error) });
+
+const importPackageEntry = (
+	packageDir: string,
+	entry: string,
+): Effect.Effect<Record<string, unknown>, ExtractedPackageLoadError> =>
 	Effect.tryPromise({
 		try: async () => {
 			const entryUrl = pathToFileURL(join(packageDir, entry)).href;
 			return (await import(entryUrl)) as Record<string, unknown>;
 		},
-		catch: (error) => error,
+		catch: loadFailure,
 	});
 
 /** Read and parse the extracted package's own manifest. */
-const readExtractedManifest = (packageDir: string): Effect.Effect<Record<string, unknown>, unknown> =>
+const readExtractedManifest = (packageDir: string): Effect.Effect<Record<string, unknown>, ExtractedPackageLoadError> =>
 	Effect.try({
 		try: () => JSON.parse(readFileSync(join(packageDir, "package.json"), "utf-8")) as Record<string, unknown>,
-		catch: (error) => error,
+		catch: loadFailure,
 	});
 
 /**
@@ -143,7 +158,7 @@ export const fetchModuleCatalogs = (
 				const manifest = yield* Effect.result(readExtractedManifest(packageDir));
 				if (Result.isFailure(manifest)) {
 					yield* Effect.logWarning(
-						`fetchModuleCatalogs: could not read the manifest of ${pkg}@${version}, skipping: ${String(manifest.failure)}`,
+						`fetchModuleCatalogs: could not read the manifest of ${pkg}@${version}, skipping: ${manifest.failure.reason}`,
 					);
 					return unavailable("notImportable");
 				}
@@ -161,7 +176,7 @@ export const fetchModuleCatalogs = (
 				const mod = yield* Effect.result(importPackageEntry(packageDir, entry.success));
 				if (Result.isFailure(mod)) {
 					yield* Effect.logWarning(
-						`fetchModuleCatalogs: could not import the entry module of ${pkg}@${version}, skipping: ${String(mod.failure)}`,
+						`fetchModuleCatalogs: could not import the entry module of ${pkg}@${version}, skipping: ${mod.failure.reason}`,
 					);
 					return unavailable("notImportable");
 				}

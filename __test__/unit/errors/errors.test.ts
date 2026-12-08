@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	ActionTimeoutError,
 	ChangesetError,
+	CustomCommandsFailedError,
 	FileSystemError,
 	InvalidInputError,
 	LockfileError,
@@ -72,6 +74,25 @@ describe("LockfileError", () => {
 	});
 });
 
+describe("ActionTimeoutError", () => {
+	it("names the timeout it exceeded", () => {
+		const error = new ActionTimeoutError({ seconds: 480 });
+
+		expect(error._tag).toBe("ActionTimeoutError");
+		expect(error.message).toBe("Action timed out after 480 seconds");
+	});
+});
+
+describe("CustomCommandsFailedError", () => {
+	it("lists every failed command in run order", () => {
+		const error = new CustomCommandsFailedError({ commands: ["pnpm lint", "pnpm test"] });
+
+		expect(error._tag).toBe("CustomCommandsFailedError");
+		expect(error.commands).toEqual(["pnpm lint", "pnpm test"]);
+		expect(error.message).toBe("Custom commands failed: pnpm lint, pnpm test");
+	});
+});
+
 describe("getErrorMessage", () => {
 	it("returns message for each error type", () => {
 		expect(getErrorMessage(new InvalidInputError({ field: "f", value: "v", reason: "r" }))).toBe(
@@ -97,6 +118,13 @@ describe("the error surface itself", () => {
 		const errors = await import("../../../src/errors/errors.js");
 		const exported = Object.keys(errors).filter((name) => name.endsWith("Error") || name.endsWith("Failures"));
 
-		expect(exported.sort()).toEqual(["ChangesetError", "FileSystemError", "InvalidInputError", "LockfileError"]);
+		expect(exported.sort()).toEqual([
+			"ActionTimeoutError",
+			"ChangesetError",
+			"CustomCommandsFailedError",
+			"FileSystemError",
+			"InvalidInputError",
+			"LockfileError",
+		]);
 	});
 });
