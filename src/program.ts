@@ -140,8 +140,9 @@ export const program = Effect.gen(function* () {
 	// Read head SHA and run the main workflow. The GitHub App installation token
 	// was provisioned in the pre phase and is read back inside the app layer via
 	// GitHubToken.clientLayer(); no token plumbing happens here.
-	const github = yield* env.github;
-	const headSha = github.sha;
+	// Only the head SHA is read, so the run needs GITHUB_SHA and no other
+	// context variable.
+	const { sha: headSha } = yield* env.pickGitHub("sha");
 
 	const appLayer = makeAppLayer(dryRun, { runtimeLive });
 	yield* innerProgram(inputs, dryRun, headSha, appLayer)

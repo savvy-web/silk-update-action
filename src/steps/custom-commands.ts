@@ -14,6 +14,7 @@
  * @module steps/custom-commands
  */
 
+import type { ActionEnvironment } from "@effected/github-actions";
 import { Effect, Option } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { ChildProcess } from "effect/process";
@@ -38,6 +39,10 @@ export interface RunCommandsResult {
  * command inheriting the process cwd would then lint, test or build a different
  * tree than the one this run just edited: it would pass while proving nothing.
  *
+ * Each command gets the environment `spawnOptions` builds: the action's own
+ * inputs, saved state and runner service tokens are withheld, because a `run`
+ * line is a check on the result, not a step that speaks for the action.
+ *
  * `binDir` is the same directory the install step prepends: when the run moved
  * the package manager pin, a `pnpm lint:fix` here must run under the version the
  * manifest now names, not the one the job started on.
@@ -46,9 +51,9 @@ export const runCommands = (
 	commands: ReadonlyArray<string>,
 	workspaceRoot: string,
 	binDir: Option.Option<string> = Option.none(),
-): Effect.Effect<RunCommandsResult, never, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<RunCommandsResult, never, ChildProcessSpawner.ChildProcessSpawner | ActionEnvironment> =>
 	Effect.gen(function* () {
-		const options = spawnOptions(binDir);
+		const options = yield* spawnOptions(binDir);
 		const successful: string[] = [];
 		const failed: Array<{ command: string; error: string; exitCode?: number | undefined }> = [];
 
@@ -107,7 +112,7 @@ export const customCommandsStep = (
 	commands: ReadonlyArray<string>,
 	workspaceRoot: string,
 	binDir: Option.Option<string> = Option.none(),
-): Effect.Effect<RunCommandsResult | null, never, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<RunCommandsResult | null, never, ChildProcessSpawner.ChildProcessSpawner | ActionEnvironment> =>
 	Effect.gen(function* () {
 		if (commands.length === 0) {
 			yield* Effect.logInfo("Step: custom commands — SKIPPED: no run commands configured");

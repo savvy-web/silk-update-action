@@ -3,12 +3,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ScriptResult } from "@effected/commands";
 import { ScriptedSpawner } from "@effected/commands";
+import { ActionEnvironment } from "@effected/github-actions";
 import type { Duration } from "effect";
 import { Effect, Exit, Fiber, Option, References } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
 import { runInstall } from "../../../src/steps/install.js";
 import { fromMap } from "../../utils/spawner.js";
+
+/**
+ * The action environment the spawned commands are built from: an inherited
+ * `PATH`, an ordinary variable, and one of each kind the action keeps to itself
+ * — an input, saved state and a runner service token.
+ */
+const TEST_ENV = ActionEnvironment.layerTest({
+	PATH: "/usr/bin:/bin",
+	HOME: "/home/runner",
+	"INPUT_APP-PRIVATE-KEY": "-----BEGIN PRIVATE KEY-----",
+	STATE_token: "ghs_installation",
+	ACTIONS_RUNTIME_TOKEN: "runtime-token",
+});
 
 /**
  * Records the command lines runInstall spawns.
@@ -23,6 +37,7 @@ const run = (pm: "pnpm" | "bun" | "npm", workspaceRoot = "/ws") => {
 	return Effect.runPromise(
 		runInstall(pm, workspaceRoot).pipe(
 			Effect.provide(spawner.layer),
+			Effect.provide(TEST_ENV),
 			Effect.provideService(References.MinimumLogLevel, "None"),
 		),
 	).then(() => ({
@@ -59,6 +74,7 @@ describe("runInstall", () => {
 		await Effect.runPromise(
 			runInstall("pnpm", "/ws", 0, Option.some("/toolcache/pnpm/12.4.2/x64/.bin")).pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -73,22 +89,36 @@ describe("runInstall", () => {
 			// The rest of the inherited PATH survives: a `pnpm` that shells out to
 			// `git` or `node` must still find them.
 			expect(path.length).toBeGreaterThan("/toolcache/pnpm/12.4.2/x64/.bin".length + 1);
-			expect(call.extendEnv).toBe(true);
+			expect(call.extendEnv).toBe(false);
 		}
 	});
 
-	it("leaves the child's environment alone when no manager was activated", async () => {
-		// The control for the case above: with `None` the spawn carries no env at
-		// all, so an inherited PATH is exactly what the child gets.
+	it("withholds the action's inputs, state and runner tokens from every command", async () => {
+		// Lifecycle scripts from the dependency tree run under `pnpm install`. In
+		// the main step the action's environment holds the App private key
+		// (INPUT_*), the installation token (STATE_*) and the runner's service
+		// tokens (ACTIONS_*); none of them may reach a child. `extendEnv: false`
+		// is what keeps the parent's block from being merged back in.
 		const spawner = fromMap();
 		await Effect.runPromise(
 			runInstall("pnpm", "/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
 
-		expect(spawner.spawns.map((call) => call.env)).toEqual([undefined, undefined]);
+		expect(spawner.spawns).toHaveLength(2);
+		for (const call of spawner.spawns) {
+			expect(call.extendEnv).toBe(false);
+			const names = Object.keys(call.env ?? {});
+			expect(names).toContain("HOME");
+			expect(names).not.toContain("INPUT_APP-PRIVATE-KEY");
+			expect(names).not.toContain("STATE_token");
+			expect(names).not.toContain("ACTIONS_RUNTIME_TOKEN");
+			// With no manager activated, the inherited PATH reaches the child as is.
+			expect(call.env?.PATH).toBe("/usr/bin:/bin");
+		}
 	});
 
 	it("deletes the lockfile and installs for npm", async () => {
@@ -168,6 +198,7 @@ const runWithRetries = (spawner: ScriptedSpawner, retries: number, advance: Dura
 			};
 		}).pipe(
 			Effect.provide(spawner.layer),
+			Effect.provide(TEST_ENV),
 			Effect.provide(TestClock.layer()),
 			Effect.provideService(References.MinimumLogLevel, "None"),
 		),
@@ -210,6 +241,7 @@ describe("runInstall — retry-unmatched", () => {
 				return { attempted };
 			}).pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provide(TestClock.layer()),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),

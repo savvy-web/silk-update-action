@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-10
+
+* Updated Action inputs
+
 ## 2026-12-08
 
 * Updated Action error union

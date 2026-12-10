@@ -130,7 +130,7 @@ export interface PackageManagerUpgradeApplied {
 	 * memory only — it is never written to the manifest. `null` for bun (whose
 	 * installer verifies a different artifact) and whenever the registry
 	 * integrity is absent, unreadable or not convertible; activation then
-	 * installs unverified and the installer warns.
+	 * installs unverified and the activation step warns.
 	 */
 	readonly integrity: IntegrityHashBrand | null;
 	readonly packageManagerUpdated: boolean;

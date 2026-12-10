@@ -120,6 +120,9 @@ inputs:
     description: |
       Commands to run after dependency updates (one per line).
       Useful for running linting, tests, or build commands after updates.
+      Each command runs at the workspace root without the action's own
+      inputs (INPUT_*), saved state (STATE_*) or the runner's ACTIONS_*
+      service tokens in its environment; the install step's commands do too.
       Example:
         pnpm lint:fix
         pnpm test
