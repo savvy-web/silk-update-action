@@ -1,5 +1,40 @@
 # silk-update-action
 
+## 4.16.13
+
+### Bug Fixes
+
+- Commands the action runs on the workspace (the install, which runs dependencies' lifecycle scripts, and each `run` line) no longer inherit the action's inputs (`INPUT_*`, including the App private key), its saved state (`STATE_*`, which carries the App installation token) or the runner's `ACTIONS_*` service tokens. Their environment is now built by removal, so none of those variables reaches the child. A `run` command can no longer read any of them, even when the workflow sets one through `env:`.
+- A run no longer crashes when a logged command, such as the install, produces a stream too large to collect. It now fails with a typed `CommandOutputLimitError` that names the stream and the limit, and the unmatched-version retry never retries it. A command that cannot be spawned still fails as `CommandFailedError`.
+- The run reads only `GITHUB_SHA` and `GITHUB_REPOSITORY_OWNER` from the GitHub context, so a missing unrelated `GITHUB_*` variable no longer fails the run.
+- Package manager activation now says whether the provisioned package manager was integrity-verified: the activation log line ends with "(integrity verified)" when it was, and a warning is logged when it was not. The installer now logs an unverified install only at debug level, so without this the unverified case would have gone silent in job logs. [#680][#680]
+
+### Dependencies
+
+| Dependency | Type | Action | From | To |
+| --- | --- | --- | --- | --- |
+| @effected/bun | dependency | updated | ^0.3.1 | ^0.3.2 |
+| @effected/changesets | dependency | updated | ^0.17.0 | ^0.17.2 |
+| @effected/git | dependency | updated | ^0.44.0 | ^0.45.0 |
+| @effected/github-actions | dependency | updated | ^0.40.3 | ^0.42.0 |
+| @effected/glob | dependency | updated | ^0.25.0 | ^0.26.0 |
+| @effected/lockfiles | dependency | updated | ^0.31.0 | ^0.32.1 |
+| @effected/npm | dependency | updated | ^0.38.0 | ^0.38.1 |
+| @effected/package-json | dependency | updated | ^0.35.3 | ^0.35.4 |
+| @effected/pnpm | dependency | updated | ^0.5.0 | ^0.5.1 |
+| @effected/runtimes | dependency | updated | ^0.21.0 | ^0.22.0 |
+| @effected/schemastore | dependency | updated | ^0.37.3 | ^0.37.4 |
+| @effected/workspaces | dependency | updated | ^0.52.0 | ^0.52.2 |
+| @savvy-web/silk-effects | dependency | updated | ^15.0.3 | ^15.0.4 |
+
+[#680][#680]
+
+### Thanks
+
+Thanks to [@spencerbeggs](https://github.com/spencerbeggs) for their contributions!
+
+[#680]: https://github.com/savvy-web/silk-update-action/pull/680
+
 ## 4.16.12
 
 ### Bug Fixes
