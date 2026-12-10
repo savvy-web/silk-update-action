@@ -17,13 +17,22 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { CommandFailedError, CommandOutput } from "@effected/commands";
-import { ActionLogger, ChildEnv } from "@effected/github-actions";
+import type { CommandOutputLimitError, WithheldEnv } from "@effected/github-actions";
+import { ActionEnvironment, ActionLogger, ChildEnv } from "@effected/github-actions";
 import { Effect, Option, Schedule } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { ChildProcess } from "effect/process";
 import { INSTALL_LABEL } from "../format.js";
 import type { SupportedPm } from "../services/package-manager.js";
 import { isUnmatchedVersion, unmatchedDelayMinutes, unmatchedSchedule } from "../utils/unmatched-retry.js";
+
+/**
+ * How a logged command fails: it could not be run or exited non-zero
+ * (`CommandFailedError`), or one of its streams outgrew what a string can hold
+ * while `ActionLogger.command` collected it (`CommandOutputLimitError`, which
+ * names the stream and the limit). The second is never retried.
+ */
+export type LoggedCommandError = CommandFailedError | CommandOutputLimitError;
 
 /**
  * Regenerate the lockfile and install, dispatched on the detected package manager.
@@ -71,20 +80,32 @@ export const runInstall = (
 	workspaceRoot: string,
 	retries = 0,
 	binDir: Option.Option<string> = Option.none(),
-): Effect.Effect<void, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<void, LoggedCommandError, ChildProcessSpawner.ChildProcessSpawner | ActionEnvironment> =>
 	runInstallOnce(pm, workspaceRoot, binDir).pipe(Effect.retry(unmatchedPolicy(retries)));
 
 /**
- * The spawn options that put `binDir` ahead on the child's `PATH`, or nothing.
+ * The spawn options for every command the action runs on the workspace: the
+ * action's environment minus its own private variables, with `binDir` ahead on
+ * `PATH` when the run activated a package manager.
  *
- * `ChildEnv.prependPath` owns the two traps a hand-rolled version walks into —
- * the `Path`-vs-`PATH` key spelling on Windows and the `extendEnv: true` without
- * which `env` REPLACES the child's environment rather than extending it.
+ * Those commands run code the action did not write — a dependency's lifecycle
+ * scripts during the install, the workflow author's `run` lines — and in the
+ * main step this process's environment holds the action's inputs (`INPUT_*`,
+ * the App private key among them), its saved state (`STATE_*`, which carries
+ * the App installation token) and the runner's `ACTIONS_*` service tokens.
+ * `ChildEnv.withhold` builds the child's block by removal and answers
+ * `extendEnv: false`, so none of them reaches the child; overriding a name to
+ * `""` under `extendEnv: true` would leave it set. The base is
+ * `ActionEnvironment.all`, not `process.env`, so a test seeds it.
  */
-export const spawnOptions = (binDir: Option.Option<string>) =>
-	Option.match(binDir, {
-		onNone: () => ({}),
-		onSome: (dir) => ChildEnv.prependPath([dir], { base: process.env, platform: process.platform }),
+export const spawnOptions = (binDir: Option.Option<string>): Effect.Effect<WithheldEnv, never, ActionEnvironment> =>
+	Effect.gen(function* () {
+		const base = yield* (yield* ActionEnvironment).all;
+		return ChildEnv.withhold(base, {
+			...ChildEnv.actionPrivate,
+			platform: process.platform,
+			prependPath: Option.toArray(binDir),
+		});
 	});
 
 /**
@@ -94,11 +115,11 @@ export const spawnOptions = (binDir: Option.Option<string>) =>
  * halted schedule never reaches it, so nothing is announced on the attempt
  * that gives up.
  */
-const unmatchedPolicy = (retries: number): Schedule.Schedule<number, CommandFailedError> =>
+const unmatchedPolicy = (retries: number): Schedule.Schedule<number, LoggedCommandError> =>
 	unmatchedSchedule.pipe(
 		Schedule.while(
-			({ input, attempt }: Schedule.Metadata<number, CommandFailedError>) =>
-				attempt <= retries && isUnmatchedVersion(input),
+			({ input, attempt }: Schedule.Metadata<number, LoggedCommandError>) =>
+				attempt <= retries && input._tag === "CommandFailedError" && isUnmatchedVersion(input),
 		),
 		Schedule.tap(({ input, attempt }) =>
 			Effect.logWarning(
@@ -116,15 +137,17 @@ const unmatchedPolicy = (retries: number): Schedule.Schedule<number, CommandFail
  *
  * Resolves with both streams whatever the exit code. A spawn that never
  * started, or output that could not be read, fails as a `spawn`
- * `CommandFailedError`, the same shape `@effected/commands` gives it.
+ * `CommandFailedError`, the same shape `@effected/commands` gives it. A stream
+ * too large to collect fails as `CommandOutputLimitError`, unchanged: it is not
+ * a spawn failure, and `CommandFailedError` has no kind that says what it is.
  */
 export const runLogged = (
 	command: ChildProcess.Command,
 	display?: string,
-): Effect.Effect<CommandOutput, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<CommandOutput, LoggedCommandError, ChildProcessSpawner.ChildProcessSpawner> =>
 	ActionLogger.command(command, display === undefined ? {} : { display }).pipe(
 		Effect.map(({ stdout, stderr, exitCode }) => new CommandOutput({ stdout, stderr, exitCode })),
-		Effect.mapError((cause) => CommandFailedError.spawn(command, cause)),
+		Effect.catchTag("PlatformError", (cause) => Effect.fail(CommandFailedError.spawn(command, cause))),
 	);
 
 /**
@@ -136,7 +159,7 @@ export const runLogged = (
  */
 const runOrFail = (
 	command: ChildProcess.Command,
-): Effect.Effect<void, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<void, LoggedCommandError, ChildProcessSpawner.ChildProcessSpawner> =>
 	runLogged(command).pipe(
 		Effect.flatMap((output) =>
 			output.succeeded ? Effect.void : Effect.fail(CommandFailedError.nonZero(command, output)),
@@ -148,9 +171,9 @@ const runInstallOnce = (
 	pm: SupportedPm,
 	workspaceRoot: string,
 	binDir: Option.Option<string>,
-): Effect.Effect<void, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<void, LoggedCommandError, ChildProcessSpawner.ChildProcessSpawner | ActionEnvironment> =>
 	Effect.gen(function* () {
-		const options = spawnOptions(binDir);
+		const options = yield* spawnOptions(binDir);
 		const run = (executable: string, args: ReadonlyArray<string>) =>
 			runOrFail(ChildProcess.make(executable, [...args], options).pipe(ChildProcess.setCwd(workspaceRoot)));
 
@@ -184,7 +207,7 @@ export const installStep = (
 	workspaceRoot: string,
 	retries: number,
 	binDir: Option.Option<string> = Option.none(),
-): Effect.Effect<void, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner> =>
+): Effect.Effect<void, LoggedCommandError, ChildProcessSpawner.ChildProcessSpawner | ActionEnvironment> =>
 	Effect.gen(function* () {
 		if (!shouldInstall) {
 			yield* Effect.logInfo(

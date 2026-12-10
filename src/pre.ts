@@ -37,7 +37,7 @@ export const pre = Effect.gen(function* () {
 	// mid-run in `main` with a 403 on one request.
 	const appId = yield* ActionInput.string("app-client-id");
 	const privateKey = yield* ActionInput.redacted("app-private-key");
-	const owner = (yield* env.github).repositoryOwner;
+	const { repositoryOwner: owner } = yield* env.pickGitHub("repositoryOwner");
 
 	const logger = yield* ActionLogger;
 	yield* logger.step(

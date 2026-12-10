@@ -48,9 +48,11 @@ export class PackageManagerActivationError extends Data.TaggedError("PackageMana
  * download is verified against arrives separately as `integrity`: the upgrade's
  * registry `dist.integrity` in corepack form, held in memory. It is passed as
  * the installer's `integrity` option rather than spliced back onto the pin, so
- * the pin stays exactly what the manifest says. `null` installs unverified;
- * the installer logs that itself, which is the degrade this step accepts
- * rather than refusing an upgrade over a registry that published no integrity.
+ * the pin stays exactly what the manifest says. `null` installs unverified,
+ * the degrade this step accepts rather than refusing an upgrade over a registry
+ * that published no integrity. The installer reports what it checked on the
+ * answer's `verified` and logs an unverified install only at debug, so this
+ * step names the outcome itself: a warning when nothing was verified.
  */
 export const activatePackageManagerStep = (
 	pin: string,
@@ -74,7 +76,16 @@ export const activatePackageManagerStep = (
 		}
 
 		yield* outputs.addPath(installed.binDir);
-		yield* Effect.logInfo(`  ${pin} activated at ${installed.binDir}`);
+		if (installed.verified) {
+			yield* Effect.logInfo(`  ${pin} activated at ${installed.binDir} (integrity verified)`);
+		} else {
+			yield* Effect.logInfo(`  ${pin} activated at ${installed.binDir}`);
+			const why =
+				integrity === null && parsed.integrity === undefined
+					? "no integrity was available to check it against"
+					: "the installer did not check it against the integrity it was given";
+			yield* Effect.logWarning(`  ${pin} is installed, but its integrity was not verified: ${why}`);
+		}
 		return Option.some(installed.binDir);
 	}).pipe(
 		Effect.catch((cause: InvalidPackageManagerPinError | PackageManagerInstallerError | ActionOutputError) =>

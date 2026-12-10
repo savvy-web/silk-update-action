@@ -1,8 +1,22 @@
 import type { ScriptResult } from "@effected/commands";
+import { ActionEnvironment } from "@effected/github-actions";
 import { Effect, Option, References } from "effect";
 import { describe, expect, it } from "vitest";
 import { runCommands } from "../../../src/steps/custom-commands.js";
 import { fromMap } from "../../utils/spawner.js";
+
+/**
+ * The action environment the spawned commands are built from: an inherited
+ * `PATH`, an ordinary variable, and one of each kind the action keeps to itself
+ * — an input, saved state and a runner service token.
+ */
+const TEST_ENV = ActionEnvironment.layerTest({
+	PATH: "/usr/bin:/bin",
+	HOME: "/home/runner",
+	"INPUT_APP-PRIVATE-KEY": "-----BEGIN PRIVATE KEY-----",
+	STATE_token: "ghs_installation",
+	ACTIONS_RUNTIME_TOKEN: "runtime-token",
+});
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Test Helpers
@@ -27,6 +41,7 @@ describe("runCommands", () => {
 		const result = await Effect.runPromise(
 			runCommands([], "/tmp/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -40,6 +55,7 @@ describe("runCommands", () => {
 		await Effect.runPromise(
 			runCommands(["pnpm lint:fix", "pnpm test"], "/tmp/ws", Option.some("/toolcache/pnpm/12.4.2/x64/.bin")).pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -48,8 +64,31 @@ describe("runCommands", () => {
 		for (const call of spawner.spawns) {
 			const path = call.env?.PATH ?? call.env?.Path;
 			expect(typeof path === "string" && path.startsWith("/toolcache/pnpm/12.4.2/x64/.bin")).toBe(true);
-			expect(call.extendEnv).toBe(true);
+			expect(call.extendEnv).toBe(false);
 		}
+	});
+
+	it("withholds the action's inputs, state and runner tokens from each command", async () => {
+		// A `run` line checks the result; it does not speak for the action, so it
+		// gets neither the App credentials nor the runner's service tokens.
+		const spawner = fromMap();
+
+		await Effect.runPromise(
+			runCommands(["pnpm test"], "/tmp/ws").pipe(
+				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
+				Effect.provideService(References.MinimumLogLevel, "None"),
+			),
+		);
+
+		expect(spawner.spawns).toHaveLength(1);
+		const [call] = spawner.spawns;
+		expect(call?.extendEnv).toBe(false);
+		const names = Object.keys(call?.env ?? {});
+		expect(names).toContain("HOME");
+		expect(names).not.toContain("INPUT_APP-PRIVATE-KEY");
+		expect(names).not.toContain("STATE_token");
+		expect(names).not.toContain("ACTIONS_RUNTIME_TOKEN");
 	});
 
 	it("runs each command sequentially", async () => {
@@ -58,6 +97,7 @@ describe("runCommands", () => {
 		const result = await Effect.runPromise(
 			runCommands(["pnpm lint:fix", "pnpm test"], "/tmp/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -82,6 +122,7 @@ describe("runCommands", () => {
 		await Effect.runPromise(
 			runCommands(["pnpm lint", "pnpm test"], "/tmp/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -95,6 +136,7 @@ describe("runCommands", () => {
 		const result = await Effect.runPromise(
 			runCommands(["pnpm lint:fix"], "/tmp/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);
@@ -111,6 +153,7 @@ describe("runCommands", () => {
 		const result = await Effect.runPromise(
 			runCommands(["pnpm lint", "pnpm test", "pnpm build"], "/tmp/ws").pipe(
 				Effect.provide(spawner.layer),
+				Effect.provide(TEST_ENV),
 				Effect.provideService(References.MinimumLogLevel, "None"),
 			),
 		);

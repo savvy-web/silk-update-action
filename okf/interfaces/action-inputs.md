@@ -10,7 +10,7 @@ tags:
   - dx
 generated:
   by: okfit/claude-code
-  at: 2026-09-17T15:37:50Z
+  at: 2026-12-10T04:31:55Z
 sources:
   - id: action-yml
     resource: ../../action.yml
@@ -18,7 +18,7 @@ sources:
     resource: ../../src/schema/inputs.ts
 x-okfit-integrity:
   generated:
-    body: d2521c4c704b5cb5
+    body: b636636efb19aebb
 ---
 
 # Action inputs
@@ -56,6 +56,8 @@ partially-applied update.[^inputs-ts]
 | `retry-unmatched` | integer (retries) | `"1"` | retries of an install that failed because a requested version is not on the registry yet, waiting 3, 6, 10, 15, then +10 minutes between attempts; **fails** at read time when the total wait is not below `timeout` (rejected, never clamped) — see [npm-scan-holds-a-published-version](../gotchas/npm-scan-holds-a-published-version.md) |
 | `auto-merge` | `""` \| `merge` \| `squash` \| `rebase` | `""` | validated against this exact union and typed, not cast, so a typo fails here rather than reaching the GraphQL mutation as an invalid enum |
 | `check-peers` | `false` \| `warn` \| `no-auto-merge` | **derived**, not static (see below) | `fail` is deliberately not a value — it would need a second, concurrent check run |
+
+Every command the action spawns on the workspace (the install and each `run` line) gets an environment built by removal: `spawnOptions` in `src/steps/install.ts` applies `ChildEnv.withhold` with `ChildEnv.actionPrivate`, so no `INPUT_*`, `STATE_*` or runner `ACTIONS_*` variable reaches the child, and `extendEnv` is `false`. In the main step those variables hold the App private key and the installation token, and the install runs third-party lifecycle scripts. `__test__/unit/steps/install.test.ts` and `__test__/unit/steps/custom-commands.test.ts` pin it.
 
 [^action-yml]: `../../action.yml`
 [^inputs-ts]: `../../src/schema/inputs.ts:1-45`, `:90-104`

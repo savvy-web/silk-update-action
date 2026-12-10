@@ -38,6 +38,7 @@ import type { CommitSummary } from "@effected/github";
 import { CheckRun, CommitSummary as CommitSummaryClass, InstallationToken } from "@effected/github";
 import type { StepLogEntry } from "@effected/github-actions";
 import {
+	ActionEnvironment,
 	ActionLogger,
 	ActionOutputs,
 	ActionState,
@@ -354,6 +355,10 @@ const makeHarness = (options: HarnessOptions = {}) => {
 	const layer = Layer.mergeAll(
 		actionState,
 		catalogs,
+		// What every spawned command's environment is built from. Action.run
+		// provides the live one; the cast in runInner hides a missing provide, so
+		// leaving this out fails the install step at runtime, not at compile time.
+		ActionEnvironment.layerTest({ PATH: "/usr/bin:/bin", STATE_token: "ghs_installation" }),
 		ActionOutputs.layerTest({
 			set: (name: string, value: string) =>
 				Effect.suspend(() => {
@@ -790,8 +795,10 @@ describe("innerProgram — package-manager activation", () => {
 		expect(managerSpawns).toHaveLength(3);
 		for (const call of managerSpawns) {
 			expect(pathOf(call)?.startsWith("/toolcache/pnpm/12.4.2/x64/.bin")).toBe(true);
-			// Without this the env REPLACES the child's environment.
-			expect(call.extendEnv).toBe(true);
+			// The env is the whole block, built by removal: nothing of the
+			// action's own state is merged back in.
+			expect(call.extendEnv).toBe(false);
+			expect(call.env).not.toHaveProperty("STATE_token");
 		}
 		// And later workflow steps get it through GITHUB_PATH.
 		expect(harness.addedPaths).toEqual(["/toolcache/pnpm/12.4.2/x64/.bin"]);
@@ -806,10 +813,11 @@ describe("innerProgram — package-manager activation", () => {
 
 		expect(Exit.isSuccess(exit)).toBe(true);
 		expect(harness.spies.installPackageManager).not.toHaveBeenCalled();
-		// The control for the positive case: these spawns DID happen, with no env.
+		// The control for the positive case: these spawns DID happen, with the
+		// inherited PATH exactly as it was.
 		expect(lines(harness)).toContain("pnpm install --frozen-lockfile=false");
 		for (const call of harness.spies.execLines.filter((c) => c.command === "pnpm" || c.command === "sh")) {
-			expect(call.env).toBeUndefined();
+			expect(call.env?.PATH).toBe("/usr/bin:/bin");
 		}
 	});
 
@@ -889,7 +897,7 @@ describe("innerProgram — package-manager activation", () => {
 		expect(installs).toHaveLength(1);
 		const installPath = installs[0]?.env?.PATH ?? installs[0]?.env?.Path;
 		expect(typeof installPath === "string" && installPath.startsWith("/toolcache/npm/12.0.2/x64/.bin")).toBe(true);
-		expect(installs[0]?.extendEnv).toBe(true);
+		expect(installs[0]?.extendEnv).toBe(false);
 		expect(harness.addedPaths).toEqual(["/toolcache/npm/12.0.2/x64/.bin"]);
 	});
 
